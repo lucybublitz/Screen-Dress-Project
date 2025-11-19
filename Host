@@ -1,0 +1,32 @@
+sudo apt-get update
+sudo apt-get install libcamera-apps
+
+sudo wget https://github.com/bluenviron/mediamtx/releases/download/v1.15.3/mediamtx_v1.15.3_linux_armv7.tar.gz
+sudo tar -xf mediamtx_v1.15.3_linux_armv7.tar.gz
+sudo mv mediamtx /usr/local/bin/
+
+sudo mkdir /etc/mediamtx
+sudo cp mediamtx.yml /etc/mediamtx/
+
+sudo tee /etc/systemd/system/mediamtx.service > /dev/null <<EOF
+[Unit]
+Description=MediaMTX RTSP Server
+After=network.target
+
+[Service]
+ExecStart=/usr/local/bin/mediamtx /etc/mediamtx/mediamtx.yml
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+sudo systemctl daemon-reload
+sudo systemctl enable --now mediamtx
+
+rpicam-vid -t 0 --width 160 --height 80 --framerate 30 --codec h264 --inline -o - \
+| ffmpeg -re -i - -c copy -f rtsp rtsp://[Your IP Address] :8554/live
+
+
+## rtsp://[Your IP Address]:8554/live
+## This is the link to the stream. Enter into VLC or other designated player
